@@ -1,217 +1,298 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Task 2 - Recipes</title>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-  </head>
+  <title>Task 2 - Recipes</title>
 
-  <body>
-    <!-- klasa z bootstrap, która dodaje margin top do kontenera  -->
-    <div class="container mt-4">
-      <h1>Task 2 - Recipes</h1>
-      
-      <!-- formularz z polami do filtrowania przepisów, wyszukiwanie po nazwie -->
-      <form class="mb-3">
-        <div class="mb-3">
-          <label for="searchInput" class="form-label">Search by name:</label>
-          <input
-            type="text"
-            class="form-control"
-            id="searchInput"
-            placeholder="Enter recipe name"
-          />
+  <!-- CSS Bootstrapa -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- JS Bootstrapa potrzebne do Modala -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+</head>
+
+<body>
+  <!-- klasa z bootstrap, która dodaje margin top do kontenera  -->
+  <div class="container mt-4">
+    <h1>Task 2 - Recipes</h1>
+
+    <!-- formularz z polami do filtrowania przepisów, wyszukiwanie po nazwie -->
+    <form class="mb-3">
+      <div class="mb-3">
+        <label for="searchInput" class="form-label">Search by name:</label>
+        <input type="text" class="form-control" id="searchInput" placeholder="Enter recipe name" />
+      </div>
+
+      <!-- tagi pobierane z API -->
+      <label for="tagSelect" class="form-label">Search by API Tag:</label>
+      <select class="form-select mb-3" id="tagSelect">
+        <option value="">All Tags</option>
+      </select>
+
+      <!-- poziom trudności-->
+      <label for="difficultySelect" class="form-label">Filter by difficulty:</label>
+      <select class="form-select mb-3" id="difficultySelect">
+        <option value="">All</option>
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Hard">Hard</option>
+      </select>
+
+      <!-- kuchnie -->
+      <label for="cuisineSelect" class="form-label">Filter by cuisine:</label>
+      <select class="form-select mb-3" id="cuisineSelect">
+        <option value="">All</option>
+      </select>
+
+      <!-- suwak od czasu przygotowania-->
+      <label for="preparationTimeRange" class="form-label">
+        Max preparation time: <span id="prepTimeValue">60</span> min
+      </label>
+      <input type="range" id="preparationTimeRange" min="0" max="60" step="5" value="60" />
+
+      <!-- przycisk do resetowania filtrów -->
+      <button type="submit" class="btn btn-primary">
+        Reset Filters
+      </button>
+    </form>
+
+    <!-- liczba policzonych przepisów po zastosowaniu filtrów -->
+    <p id="recipeCount"></p>
+
+    <!-- table-striped efekt zebry, table-bordered obramowanie tabeli -->
+    <table class="table table-striped table-bordered">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Cuisine</th>
+          <th>Difficulty</th>
+          <th>Preparation time</th>
+          <th>Rating</th>
+          <th>Favorites</th>
+        </tr>
+      </thead>
+
+      <!-- w tym miejscu skrypt wypełni tabelę przepisami -->
+      <tbody id="recipeTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Modal Bootstrapa -->
+  <div class="modal fade" id="recipeModal" tabindex="-1" aria-labelledby="recipeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="recipeModalLabel">Recipe Name</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-
-
-        <!-- poziom trudności-->
-        <label for="difficultySelect" class="form-label"
-          >Filter by difficulty:</label
-        >
-        <select class="form-select mb-3" id="difficultySelect">
-          <option value="">All</option>
-          <option value="Easy">Easy</option>
-          <option value="Medium">Medium</option>
-          <option value="Hard">Hard</option>
-        </select>
-
-
-        <!-- kuchnie -->
-        <label for="cuisineSelect" class="form-label">Filter by cuisine:</label>
-        <select class="form-select mb-3" id="cuisineSelect">
-          <option value="">All</option>
-        </select>
-
-        <!-- suwak od czasu przygotowania-->
-        <label for="preparationTimeRange" class="form-label">
-          Max preparation time: <span id="prepTimeValue">120</span> min
-        </label>
-        <input
-          type="range"
-          id="preparationTimeRange"
-          min="0"
-          max="120"
-          step="5"
-          value="120"
-        />
-
-
-        <!-- przycisk do resetowania filtrów -->
-        <button type="submit" class="btn btn-primary" onclick="applyFilters()">
-          Reset Filters
-        </button>
-      </form>
-
-      <!-- liczba policzonych przepisów po zastosowaniu filtrów -->
-      <p id="recipeCount"></p>
-
-
-      <!-- table-striped efekt zebry, table-bordered obramowanie tabeli -->
-      <table class="table table-striped table-bordered">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Cuisine</th>
-            <th>Difficulty</th>
-            <th>Preparation time</th>
-            <th>Rating</th>
-            <th>Favorites</th>
-          </tr>
-        </thead>
-        
-
-        <!-- w tym miejscu skrypt wypełni tabelę przepisami -->
-        <tbody id="recipeTableBody"></tbody>
-      </table>
+        <div class="modal-body">
+          <h6>Ingredients:</h6>
+          <ul id="modalIngredients"></ul>
+          <hr>
+          <h6>Instructions:</h6>
+          <ol id="modalInstructions"></ol>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <script>
-      <!-- pobranie elementu tbody tabeli do którego będą dodawane wiersze z przepisami -->
-      const tableBody = document.getElementById("recipeTableBody");
+  <script>
+    // pobranie elementu tbody tabeli do którego będą dodawane wiersze z przepisami
+    const tableBody = document.getElementById("recipeTableBody");
+    const tagSelect = document.getElementById("tagSelect");
 
-      let recipes = [];
+    let recipes = [];
 
-      <!-- pobranie przepisów -->
-      fetch("https://dummyjson.com/recipes")
+    // pobranie listy dostępnych tagów i wypełnienie listy
+    fetch("https://dummyjson.com/recipes/tags")
+      .then((response) => response.json())
+      .then((tags) => {
+        tags.forEach((tag) => {
+          const option = document.createElement("option");
+          option.value = tag;
+          option.textContent = tag;
+          tagSelect.appendChild(option);
+        });
+      });
 
-        <!-- przetworzenie odpowiedzi na JSON -->
+    // nasłuchiwanie na zmianę wybranego tagu
+    tagSelect.addEventListener("change", () => {
+      const selectedTag = tagSelect.value;
+
+
+      // w zależności od wybranego tagu dodajemy go do adresu
+      const apiUrl = selectedTag === ""
+        ? "https://dummyjson.com/recipes"
+        : `https://dummyjson.com/recipes/tag/${selectedTag}`;
+
+      // nowe zapytanie do API
+      fetch(apiUrl)
         .then((response) => response.json())
         .then((data) => {
+          // aktualizacja starej tablicy
           recipes = data.recipes;
-          renderTable(recipes);
 
-          const cuisineSelect = document.getElementById("cuisineSelect");
-          const difficultySelect = document.getElementById("difficultySelect");
-          const searchInput = document.getElementById("searchInput");
-          const preparationTimeRange = document.getElementById("preparationTimeRange");
-          
-          const uniqueCuisines = new Set();
+          applyFilters();
+        });
+    });
 
-          recipes.forEach((recipe) => {
-            uniqueCuisines.add(recipe.cuisine);
-          });
+    // pobranie przepisów
+    fetch("https://dummyjson.com/recipes")
+      // przetworzenie odpowiedzi na JSON
+      .then((response) => response.json())
+      .then((data) => {
 
-          uniqueCuisines.forEach((cuisine) => {
-            const option = document.createElement("option");
-            option.value = cuisine;
-            option.textContent = cuisine;
-            cuisineSelect.appendChild(option);
-          });
+        // z data wyciągamy listę przepisów do recipes
+        recipes = data.recipes;
+        renderTable(recipes);
 
-          searchInput.addEventListener("input", applyFilters);
-          cuisineSelect.addEventListener("change", applyFilters);
-          difficultySelect.addEventListener("change", applyFilters);
-          preparationTimeRange.addEventListener("input", function () {
-            document.getElementById("prepTimeValue").textContent = this.value;
-            applyFilters();
-          });
+        const cuisineSelect = document.getElementById("cuisineSelect");
+        const difficultySelect = document.getElementById("difficultySelect");
+        const searchInput = document.getElementById("searchInput");
+        const preparationTimeRange = document.getElementById("preparationTimeRange");
 
-          const form = document.querySelector("form");
-          form.addEventListener("submit", (event) => {
-            applyFilters();
-          });
+        // tablica rodzajów kuchni bez powtórek
+        const uniqueCuisines = new Set();
+
+        recipes.forEach((recipe) => {
+          uniqueCuisines.add(recipe.cuisine);
         });
 
-
-
-
-
-      function renderTable(recipesToDisplay) {
-        const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
-        tableBody.innerHTML = "";
-
-        recipesToDisplay.forEach((recipe) => {
-          const row = document.createElement("tr");
-          row.innerHTML = `
-                    <td>${recipe.name}</td>
-                    <td>${recipe.cuisine}</td>
-                    <td>${recipe.difficulty}</td>
-                    <td>${recipe.prepTimeMinutes}</td>
-                    <td>${recipe.rating}</td>
-                    <td>
-                        <span style="cursor: pointer;" onclick="toggleFavorite(${recipe.id})">
-                            ${favorites.includes(recipe.id) ? " ❤️" : "🤍"}
-                        </span>
-                    </td>
-                `;
-          tableBody.appendChild(row);
-        });
-      }
-
-
-
-
-
-      function applyFilters() {
-        const maxPrepTime = Number(
-          document.getElementById("preparationTimeRange").value,
-        );
-        const searchTerm = document
-          .getElementById("searchInput")
-          .value.toLowerCase();
-        const selectedDifficulty =
-          document.getElementById("difficultySelect").value;
-        const selectedCuisine = document.getElementById("cuisineSelect").value;
-
-        const filteredRecipes = recipes.filter((recipe) => {
-          const matchesSearch = recipe.name.toLowerCase().includes(searchTerm);
-          const matchesDifficulty =
-            selectedDifficulty === "" ||
-            recipe.difficulty === selectedDifficulty;
-          const matchesCuisine =
-            selectedCuisine === "" || recipe.cuisine === selectedCuisine;
-          const matchesPrepTime = recipe.prepTimeMinutes <= maxPrepTime;
-
-          return matchesSearch && matchesDifficulty && matchesCuisine && matchesPrepTime;
+        // stworzenie option w dokumencie dla kazdego cuisine
+        uniqueCuisines.forEach((cuisine) => {
+          const option = document.createElement("option");
+          option.value = cuisine;
+          option.textContent = cuisine;
+          cuisineSelect.appendChild(option);
         });
 
-        renderTable(filteredRecipes);
-        const recipeCount = document.getElementById("recipeCount");
-        recipeCount.textContent = `Total recipes found: ${filteredRecipes.length}`;
+        // nasluchiwanie na dzialanie uzytkownika
+        // input odpowiada za live search, dostosowuje sie po kazdej zmianie
+        // change w momencie gdy uzytkownik "potwierdzi" akcje
+        searchInput.addEventListener("input", applyFilters);
+        cuisineSelect.addEventListener("change", applyFilters);
+        difficultySelect.addEventListener("change", applyFilters);
+
+        // dostosowanie wartosci suwaka
+        preparationTimeRange.addEventListener("input", function () {
+          document.getElementById("prepTimeValue").textContent = this.value;
+          applyFilters();
+        });
+
+        // przycisk do resetu filtrow
+        const form = document.querySelector("form");
+        form.addEventListener("submit", (event) => {
+          event.preventDefault(); // blokujemy przeladowanie strony
+          form.reset(); // resetowanie zawartosci pól formularza
+          document.getElementById("prepTimeValue").textContent = "60"; //aktualizowanie wartosci dla suwaka
+          applyFilters();
+        });
+      });
+
+
+    function renderTable(recipesToDisplay) {
+      const favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+      tableBody.innerHTML = "";
+
+      recipesToDisplay.forEach((recipe) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>
+            <a href="#" class="text-decoration-none fw-bold" onclick="showDetails(${recipe.id}); return false;">
+              ${recipe.name}
+            </a>
+          </td>
+          <td>${recipe.cuisine}</td>
+          <td>${recipe.difficulty}</td>
+          <td>${recipe.prepTimeMinutes}</td>
+          <td>${recipe.rating}</td>
+          <td>
+            <span style="cursor: pointer;" onclick="toggleFavorite(${recipe.id})">
+              ${favorites.includes(recipe.id) ? " ❤️" : "🤍"}
+            </span>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+
+    function applyFilters() {
+      // pobranie aktualnych wartosci w polach
+      const maxPrepTime = Number(document.getElementById("preparationTimeRange").value);
+      const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+      const selectedDifficulty = document.getElementById("difficultySelect").value;
+      const selectedCuisine = document.getElementById("cuisineSelect").value;
+
+      // tablica na przepisy spełniające wymogi filtrów
+      const filteredRecipes = recipes.filter((recipe) => {
+
+        // czy dany przepis spełnia wymóg
+        const matchesSearch = recipe.name.toLowerCase().includes(searchTerm);
+
+        // poziom trudności
+        const matchesDifficulty = selectedDifficulty === "" || recipe.difficulty === selectedDifficulty;
+
+        // kuchnia
+        const matchesCuisine = selectedCuisine === "" || recipe.cuisine === selectedCuisine;
+
+        // czas
+        const matchesPrepTime = recipe.prepTimeMinutes <= maxPrepTime;
+
+        // przepis pojawi się tylko wtedy gdy wszystkie warunki będą na true
+        return matchesSearch && matchesDifficulty && matchesCuisine && matchesPrepTime;
+      });
+
+      renderTable(filteredRecipes);
+
+      const recipeCount = document.getElementById("recipeCount");
+      recipeCount.textContent = `Total recipes found: ${filteredRecipes.length}`;
+    }
+
+
+    function toggleFavorite(id) {
+      let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+
+      if (favorites.includes(id)) {
+        favorites = favorites.filter((favId) => favId !== id);
+      } else {
+        favorites.push(id);
       }
 
+      localStorage.setItem("favorites", JSON.stringify(favorites));
+      applyFilters();
+    }
 
+    function showDetails(id) {
+      // szukanie klikniętego przepisu w głównej tablicy
+      const recipe = recipes.find((r) => r.id === id);
+      if (!recipe) return;
 
+      // tytuł przepisu
+      document.getElementById("recipeModalLabel").textContent = recipe.name;
 
+      // składniki
+      const ingredientsHtml = recipe.ingredients
+        .map((ingredient) => `<li>${ingredient}</li>`)
+        .join("");
+      document.getElementById("modalIngredients").innerHTML = ingredientsHtml;
 
-      function toggleFavorite(id) {
-        let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+      // instrukcje
+      const instructionsHtml = recipe.instructions
+        .map((instruction) => `<li>${instruction}</li>`)
+        .join("");
+      document.getElementById("modalInstructions").innerHTML = instructionsHtml;
 
-        if (favorites.includes(id)) {
-          favorites = favorites.filter((favId) => favId !== id);
-        } else {
-          favorites.push(id);
-        }
+      // otwarcie Modala
+      const recipeModal = new bootstrap.Modal(document.getElementById("recipeModal"));
+      recipeModal.show();
+    }
+  </script>
+</body>
 
-        localStorage.setItem("favorites", JSON.stringify(favorites));
-        applyFilters();
-      }
-    </script>
-  </body>
 </html>
