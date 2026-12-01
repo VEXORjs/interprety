@@ -1,0 +1,16 @@
+# Zależności
+node_modules/
+
+# Zmienne środowiskowe
+.env
+.env.local
+
+# Logi
+logs/
+*.log
+npm-debug.log*
+
+# Pliki systemowe i edytora
+.DS_Store
+Thumbs.db
+.vscode/
