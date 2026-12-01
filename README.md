@@ -52,7 +52,7 @@ FRONTEND_URL=http://localhost:5173
 
 ### 4. Uruchomienie kontenera dockerowego
 
-Urochom kontener na porcie 27017 z latest obrazem mongo:
+Uruchom kontener na porcie 27017 z latest obrazem mongo:
 
 ```bash
 docker run -d -p 27017:27017 --name mongo mongo:latest
