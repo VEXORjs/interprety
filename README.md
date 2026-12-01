@@ -50,7 +50,15 @@ MONGO_URI=mongodb://127.0.0.1:27017/sklep
 FRONTEND_URL=http://localhost:5173
 ```
 
-### 4. Uruchomienie serwera
+### 4. Uruchomienie kontenera dockerowego
+
+Urochom kontener na porcie 27017 z latest obrazem mongo:
+
+```bash
+docker run -d -p 27017:27017 --name mongo mongo:latest
+```
+
+### 5. Uruchomienie serwera
 
 Uruchom serwer w trybie deweloperskim (z automatycznym restartem po zmianie plików):
 
