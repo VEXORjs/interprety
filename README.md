@@ -54,19 +54,9 @@ PORT=3000
 MONGO_URI=mongodb://127.0.0.1:27017/sklep
 ```
 
-### 4. Inicjalizacja słowników bazy danych
+### 4. Uruchomienie serwera
 
-Możesz zainicjalizować kolekcje `Category` oraz `OrderStatus` ręcznie poleceniem:
-
-```bash
-npm run seed
-```
-
-Skrypt jest idempotentny (nie tworzy duplikatów przy ponownym uruchomieniu). Funkcja `seedDatabase()` uruchamia się również automatycznie podczas startu serwera.
-
-### 5. Uruchomienie serwera
-
-Uruchom serwer produkcyjnie lub w trybie deweloperskim:
+Uruchom serwer w trybie deweloperskim (z automatycznym restartem po zmianie plików):
 
 ```bash
 npm start
