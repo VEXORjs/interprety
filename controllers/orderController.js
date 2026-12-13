@@ -1,4 +1,7 @@
+import mongoose from "mongoose";
+import { StatusCodes } from "http-status-codes";
 import { orderService } from "../services/orderService.js";
+import { handleError, sendProblem } from "../utils/problemDetails.js";
 
 export const orderController = {
   async getAll(req, res) {
@@ -7,62 +10,73 @@ export const orderController = {
       if (req.query.username) filter.username = req.query.username;
       if (req.query.status) {
         if (!mongoose.Types.ObjectId.isValid(req.query.status)) {
-          return res.status(400).json({ error: "Nieprawidłowe ID statusu" });
+          return sendProblem(
+            res,
+            StatusCodes.BAD_REQUEST,
+            "Bad Request",
+            "Nieprawidłowe ID statusu."
+          );
         }
         filter.status = req.query.status;
       }
-      res.json(await orderService.getOrders(filter));
+      const orders = await orderService.getOrders(filter);
+      return res.status(StatusCodes.OK).json(orders);
     } catch (err) {
-      res.status(500).json({ error: "Błąd pobierania zamówień" });
+      return handleError(res, err);
     }
   },
 
   async getById(req, res) {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ error: "Nieprawidłowe ID zamówienia" });
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID zamówienia."
+      );
     }
     try {
       const order = await orderService.getOrderById(req.params.id);
-      if (!order)
-        return res.status(404).json({ error: "Nie znaleziono zamówienia" });
-      res.json(order);
+      if (!order) {
+        return sendProblem(
+          res,
+          StatusCodes.NOT_FOUND,
+          "Not Found",
+          "Nie znaleziono zamówienia."
+        );
+      }
+      return res.status(StatusCodes.OK).json(order);
     } catch (err) {
-      res.status(500).json({ error: "Błąd pobierania zamówienia" });
+      return handleError(res, err);
     }
   },
 
   async create(req, res) {
     try {
       const created = await orderService.createOrder(req.body);
-      res.status(201).json(created);
+      return res.status(StatusCodes.CREATED).json(created);
     } catch (err) {
-      if (err.message === "PRODUCT_NOT_FOUND")
-        return res.status(404).json({ error: err.message });
-      if (err.name === "ValidationError" || err.name === "CastError") {
-        return res.status(400).json({ error: err.message });
-      }
-      res.status(500).json({ error: "Błąd tworzenia zamówienia" });
+      return handleError(res, err, "Dane zamówienia nie przeszły walidacji.");
     }
   },
 
   async changeOrderStatus(req, res) {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID zamówienia."
+      );
+    }
     try {
       const updatedOrder = await orderService.changeOrderStatus(
         req.params.id,
-        req.body.statusId,
+        req.body.statusId
       );
-      res.json(updatedOrder);
-    } catch (error) {
-      if (error.message.includes("nie istnieje")) {
-        res.status(404).json({ error: error.message });
-      }
-      if (error.message.includes("nie można zmienić")) {
-        res.status(400).json({ error: error.message });
-      }
-
-      res.status(500).json({
-        error: "Wystąpił błąd serwera podczas zmiany statusu zamówienia.",
-      });
+      return res.status(StatusCodes.OK).json(updatedOrder);
+    } catch (err) {
+      return handleError(res, err);
     }
   },
 };

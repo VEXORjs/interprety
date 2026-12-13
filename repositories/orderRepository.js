@@ -1,21 +1,29 @@
-import { Order } from '../models/Order.js';
+import { Order } from "../models/Order.js";
 
 export const orderRepository = {
-    findOrders: async (filter = {}) => {
-       return Order.find(filter).populate("status").populate("products.product");
-    },
-    findById: async (id) => {
-       return Order.findById(id).populate("status").populate("products.product");
-    },
-    createOrder: async (orderData) => {
-        return Order.create(orderData);
-    },
-    updateById: async (id, updateData) => {
-        return Order.findByIdAndUpdate(id, updateData, 
-            { new: true, runValidators: true }).
-            populate("status").populate("products.product");
-        },
-    deleteById: async (id) => {
-        return Order.findByIdAndDelete(id);
-    }
+  async findAll(filter = {}) {
+    return await Order.find(filter)
+      .populate("status")
+      .populate("products.product");
+  },
+
+  async findById(id) {
+    return await Order.findById(id)
+      .populate("status")
+      .populate("products.product");
+  },
+
+  async create(data) {
+    const created = await Order.create(data);
+    return await created.populate(["status", "products.product"]);
+  },
+
+  async updateById(id, data) {
+    return await Order.findByIdAndUpdate(id, data, {
+      returnDocument: "after",
+      runValidators: true,
+    })
+      .populate("status")
+      .populate("products.product");
+  },
 };
