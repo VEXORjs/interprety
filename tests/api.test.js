@@ -1,4 +1,4 @@
-import { describe, it, before, after, beforeEach } from "node:test";
+import { describe, it, beforeEach, afterEach, before, after } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import mongoose from "mongoose";
@@ -150,7 +150,6 @@ describe("E-Commerce API — testy integracyjne HTTP", () => {
     const orderId = createRes.body._id;
     const completedStatus = statusesByName.get("Zrealizowane");
 
-    // Próba przeskoczenia bezpośrednio z "Niezatwierdzone" na "Zrealizowane"
     const patchRes = await request(app)
       .patch(`/orders/${orderId}/status`)
       .send({ statusId: String(completedStatus._id) });
@@ -182,20 +181,140 @@ describe("E-Commerce API — testy integracyjne HTTP", () => {
     assert.equal(orderRes.body.totalPrice, 800);
     const orderId = orderRes.body._id;
 
-    // Podnosimy cenę produktu w katalogu z 400 na 650
     const updateRes = await request(app)
-      .patch(`/products/${product._id}`)
+      .put(`/products/${product._id}`)
       .send({ price: 650 });
 
     assert.equal(updateRes.status, 200);
     assert.equal(updateRes.body.price, 650);
 
-    // Pobieramy wcześniejsze zamówienie i sprawdzamy zamrożoną cenę
     const getOrderRes = await request(app).get(`/orders/${orderId}`);
 
     assert.equal(getOrderRes.status, 200);
     assert.equal(getOrderRes.body.products[0].price, 400);
     assert.equal(getOrderRes.body.totalPrice, 800);
     assert.equal(getOrderRes.body.products[0].product.price, 650);
+  });
+});
+
+describe("POST /products/:id/seo-description", () => {
+  const originalFetch = global.fetch;
+  const originalGroqKey = process.env.GROQ_API_KEY;
+  const originalDescription = "Klasyczny kubek ceramiczny o pojemności 300 ml.";
+  let productId;
+
+  beforeEach(async () => {
+    process.env.GROQ_API_KEY = "test-groq-api-key";
+
+    let categoryId;
+    const categoryRes = await request(app)
+      .post("/categories")
+      .send({ name: "Kuchnia SEO" });
+
+    if (categoryRes.status === 201) {
+      categoryId = categoryRes.body._id;
+    } else {
+      const categoriesList = await request(app).get("/categories");
+      categoryId = categoriesList.body[0]?._id;
+    }
+
+    const productRes = await request(app)
+      .post("/products")
+      .send({
+        name: "Kubek Ceramiczny",
+        description: originalDescription,
+        price: 39.99,
+        weight: 0.35,
+        category: categoryId,
+      });
+
+    productId = productRes.body._id;
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env.GROQ_API_KEY = originalGroqKey;
+  });
+
+  it("zwraca 200 OK, oczyszcza HTML z Markdowna oraz XSS i nie nadpisuje opisu w bazie", async () => {
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: [
+                "```html",
+                '<h2 onclick="alert(1)">Kubek Ceramiczny</h2>',
+                '<div style="color:red"><p>Idealny do <strong>porannej kawy</strong>.</p></div>',
+                "<script>window.hacked = true;</script>",
+                "```",
+              ].join("\n"),
+            },
+          },
+        ],
+      }),
+    });
+
+    const res = await request(app).post(`/products/${productId}/seo-description`);
+
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(
+      res.body.seoDescription,
+      "<h2>Kubek Ceramiczny</h2>\n<div><p>Idealny do <strong>porannej kawy</strong>.</p></div>"
+    );
+    assert.doesNotMatch(res.body.seoDescription, /<script>|onclick|style=|```/);
+
+    // Weryfikacja, że opis w bazie danych pozostał bez zmian
+    const productInDb = await request(app).get(`/products/${productId}`);
+    assert.strictEqual(productInDb.status, 200);
+    assert.strictEqual(productInDb.body.description, originalDescription);
+  });
+
+  it("zwraca 502 Bad Gateway, gdy API Groq zwróci błąd serwera", async () => {
+    global.fetch = async () => ({
+      ok: false,
+      status: 503,
+    });
+
+    const res = await request(app).post(`/products/${productId}/seo-description`);
+
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(res.body.status, 502);
+  });
+
+  it("zwraca 502 Bad Gateway, gdy model zwróci sam tekst bez tagów HTML", async () => {
+    global.fetch = async () => ({
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            message: {
+              content: "To jest zwykły opis tekstowy bez żadnych znaczników HTML.",
+            },
+          },
+        ],
+      }),
+    });
+
+    const res = await request(app).post(`/products/${productId}/seo-description`);
+
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(res.body.status, 502);
+  });
+
+  it("zwraca 404 Not Found dla nieistniejącego produktu", async () => {
+    const nonExistentId = "64b1f0c8e4b0a1b2c3d4e5f6";
+    const res = await request(app).post(
+      `/products/${nonExistentId}/seo-description`
+    );
+
+    assert.strictEqual(res.status, 404);
+  });
+
+  it("zwraca 400 Bad Request dla niepoprawnego formatu ID", async () => {
+    const res = await request(app).post("/products/niepoprawne-id/seo-description");
+
+    assert.strictEqual(res.status, 400);
   });
 });

@@ -4,6 +4,7 @@ node_modules/
 # Zmienne środowiskowe
 .env
 .env.local
+.env.example
 
 # Logi
 logs/
