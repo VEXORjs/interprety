@@ -1,0 +1,40 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/init'
+order: 3000
+auth:
+  type: bearer
+  credentials:
+    token: '{{token_client}}'
+body:
+  type: json
+  content: |-
+    [
+      {
+        "name": "Init product",
+        "description": "Init description",
+        "price": 10,
+        "weight": 1,
+        "category": "Elektronika"
+      }
+    ]
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();
+      const idOf = (o) => o && (o._id || o.id);
+      const list = (b) => Array.isArray(b) ? b : ((b && (b.data || b.items)) || []);
+      const statusName = (o) => o && o.status && (o.status.name || o.status);
+      const problem = (code) => {
+        pm.test('Status is ' + code, () => pm.response.to.have.status(code));
+        pm.test('Problem Details format (RFC 9457)', () => {
+          pm.expect(body).to.have.property('title');
+          pm.expect(body).to.have.property('detail').that.is.a('string');
+          pm.expect(body.status).to.eql(code);
+          pm.expect(body).to.not.have.property('stack');
+        });
+      };
+      const oneOf = (codes) => pm.test('Status is one of ' + codes.join('/'), () => pm.expect(codes).to.include(pm.response.code));
+      problem(403);
+

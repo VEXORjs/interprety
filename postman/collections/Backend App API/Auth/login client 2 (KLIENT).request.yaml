@@ -1,0 +1,42 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/login'
+order: 3000
+auth:
+  type: noauth
+body:
+  type: json
+  content: |-
+    {
+      "login": "klient2",
+      "password": "haslo"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();
+      const idOf = (o) => o && (o._id || o.id);
+      const list = (b) => Array.isArray(b) ? b : ((b && (b.data || b.items)) || []);
+      const statusName = (o) => o && o.status && (o.status.name || o.status);
+      const problem = (code) => {
+        pm.test('Status is ' + code, () => pm.response.to.have.status(code));
+        pm.test('Problem Details format (RFC 9457)', () => {
+          pm.expect(body).to.have.property('title');
+          pm.expect(body).to.have.property('detail').that.is.a('string');
+          pm.expect(body.status).to.eql(code);
+          pm.expect(body).to.not.have.property('stack');
+        });
+      };
+      const oneOf = (codes) => pm.test('Status is one of ' + codes.join('/'), () => pm.expect(codes).to.include(pm.response.code));
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Returns JWT', () => {
+        pm.expect(body).to.have.property('token').that.is.a('string');
+        const parts = body.token.split('.');
+        pm.expect(parts).to.have.length(3);
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        pm.expect(payload.role).to.eql('KLIENT');
+        pm.expect(payload.exp).to.be.above(payload.iat || 0);
+      });
+      pm.collectionVariables.set('token_client2', body.token);
+

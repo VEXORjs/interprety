@@ -1,0 +1,17 @@
+$kind: collection
+variables:
+  base_url: http://localhost:3000
+  token_staff: ""
+  token_client: ""
+  token_client2: ""
+  category_id: ""
+  product_id: ""
+  product_price: ""
+  product2_id: ""
+  product2_price: ""
+  order_id: ""
+  status_new: ""
+  status_confirmed: ""
+  status_done: ""
+  status_cancelled: ""
+  order_prices: ""

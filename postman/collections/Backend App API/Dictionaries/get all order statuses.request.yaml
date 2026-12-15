@@ -1,0 +1,40 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/orders-statuses'
+order: 2000
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();
+      const idOf = (o) => o && (o._id || o.id);
+      const list = (b) => Array.isArray(b) ? b : ((b && (b.data || b.items)) || []);
+      const statusName = (o) => o && o.status && (o.status.name || o.status);
+      const problem = (code) => {
+        pm.test('Status is ' + code, () => pm.response.to.have.status(code));
+        pm.test('Problem Details format (RFC 9457)', () => {
+          pm.expect(body).to.have.property('title');
+          pm.expect(body).to.have.property('detail').that.is.a('string');
+          pm.expect(body.status).to.eql(code);
+          pm.expect(body).to.not.have.property('stack');
+        });
+      };
+      const oneOf = (codes) => pm.test('Status is one of ' + codes.join('/'), () => pm.expect(codes).to.include(pm.response.code));
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      const sts = list(body);
+      pm.test('Contains all four predefined statuses', () => {
+        const names = sts.map((s) => String(s.name).toLowerCase());
+        ['niezatwierdzone', 'zatwierdzone', 'zrealizowane', 'anulowane'].forEach((n) => pm.expect(names).to.include(n));
+      });
+      const byName = (n) => {
+        const exact = n.charAt(0).toUpperCase() + n.slice(1);
+        const hit = sts.find((s) => s.name === exact) || sts.find((s) => String(s.name).toLowerCase() === n);
+        return idOf(hit);
+      };
+      pm.collectionVariables.set('status_new', byName('niezatwierdzone'));
+      pm.collectionVariables.set('status_confirmed', byName('zatwierdzone'));
+      pm.collectionVariables.set('status_done', byName('zrealizowane'));
+      pm.collectionVariables.set('status_cancelled', byName('anulowane'));
+

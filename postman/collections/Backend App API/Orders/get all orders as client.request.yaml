@@ -1,0 +1,29 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/orders'
+order: 12000
+auth:
+  type: bearer
+  credentials:
+    token: '{{token_client}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const body = (() => { try { return pm.response.json(); } catch (e) { return {}; } })();
+      const idOf = (o) => o && (o._id || o.id);
+      const list = (b) => Array.isArray(b) ? b : ((b && (b.data || b.items)) || []);
+      const statusName = (o) => o && o.status && (o.status.name || o.status);
+      const problem = (code) => {
+        pm.test('Status is ' + code, () => pm.response.to.have.status(code));
+        pm.test('Problem Details format (RFC 9457)', () => {
+          pm.expect(body).to.have.property('title');
+          pm.expect(body).to.have.property('detail').that.is.a('string');
+          pm.expect(body.status).to.eql(code);
+          pm.expect(body).to.not.have.property('stack');
+        });
+      };
+      const oneOf = (codes) => pm.test('Status is one of ' + codes.join('/'), () => pm.expect(codes).to.include(pm.response.code));
+      pm.test('Status is 200', () => pm.response.to.have.status(200));
+      pm.test('Client sees own order', () => pm.expect(list(body).map(idOf)).to.include(pm.collectionVariables.get('order_id')));
+
