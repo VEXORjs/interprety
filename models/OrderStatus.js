@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-export const ORDER_STATUSES = ["NIEZATWIERDZONE", "ZATWIERDZONE", "ANULOWANE", "ZREALIZOWANE"];
+export const ORDER_STATUSES = ["Niezatwierdzone", "Zatwierdzone", "Anulowane", "Zrealizowane"];
 
 const orderStatusSchema = new mongoose.Schema({
     name: {

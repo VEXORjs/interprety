@@ -21,7 +21,7 @@ export const orderService = {
     return await orderRepository.findById(id);
   },
 
- async createOrder(orderData) {
+  async createOrder(orderData) {
     let enrichedProducts = orderData.products;
 
     if (Array.isArray(orderData.products) && orderData.products.length > 0) {
@@ -32,7 +32,7 @@ export const orderService = {
           StatusCodes.UNPROCESSABLE_ENTITY,
           "Unprocessable Content",
           "Dane zamówienia nie przeszły walidacji.",
-          { products: "Niepoprawny format identyfikatora produktu." }
+          { products: "Niepoprawny format identyfikatora produktu." },
         );
       }
 
@@ -44,12 +44,12 @@ export const orderService = {
           StatusCodes.UNPROCESSABLE_ENTITY,
           "Unprocessable Content",
           "Dane zamówienia nie przeszły walidacji.",
-          { products: "Co najmniej jeden z wybranych produktów nie istnieje." }
+          { products: "Co najmniej jeden z wybranych produktów nie istnieje." },
         );
       }
 
       const productMap = new Map(
-        foundProducts.map((product) => [String(product._id), product])
+        foundProducts.map((product) => [String(product._id), product]),
       );
 
       enrichedProducts = orderData.products.map((item) => {
@@ -60,15 +60,24 @@ export const orderService = {
           price: product.price,
         };
       });
+      throw new AppError(
+        StatusCodes.UNPROCESSABLE_ENTITY,
+        "Unprocessable Content",
+        "Dane zamówienia nie przeszły walidacji.",
+        { products: "Produkty nie istnieją." },
+      );
     }
 
-    const defaultStatus = await orderStatusRepository.findByName("Niezatwierdzone");
+    const defaultStatus =
+      await orderStatusRepository.findByName("Niezatwierdzone");
     if (!defaultStatus) {
-      console.error('Błąd konfiguracji: brak statusu "Niezatwierdzone" w bazie danych.');
+      console.error(
+        'Błąd konfiguracji: brak statusu "Niezatwierdzone" w bazie danych.',
+      );
       throw new AppError(
         StatusCodes.INTERNAL_SERVER_ERROR,
         "Internal Server Error",
-        "Wystąpił błąd konfiguracji serwera podczas tworzenia zamówienia."
+        "Wystąpił błąd konfiguracji serwera podczas tworzenia zamówienia.",
       );
     }
 
@@ -86,7 +95,7 @@ export const orderService = {
         StatusCodes.UNPROCESSABLE_ENTITY,
         "Unprocessable Content",
         "Dane zmiany statusu nie przeszły walidacji.",
-        { statusId: "Wymagany jest poprawny identyfikator statusu." }
+        { statusId: "Wymagany jest poprawny identyfikator statusu." },
       );
     }
 
@@ -95,7 +104,7 @@ export const orderService = {
       throw new AppError(
         StatusCodes.NOT_FOUND,
         "Not Found",
-        "Nie znaleziono zamówienia."
+        "Nie znaleziono zamówienia.",
       );
     }
 
@@ -105,7 +114,7 @@ export const orderService = {
         StatusCodes.UNPROCESSABLE_ENTITY,
         "Unprocessable Content",
         "Dane zmiany statusu nie przeszły walidacji.",
-        { statusId: "Wybrany status zamówienia nie istnieje." }
+        { statusId: "Wybrany status zamówienia nie istnieje." },
       );
     }
 
@@ -116,12 +125,14 @@ export const orderService = {
       throw new AppError(
         StatusCodes.CONFLICT,
         "Conflict",
-        `Nie można zmienić statusu zamówienia z "${currentStatusName}" na "${targetStatus.name}".`
+        `Nie można zmienić statusu zamówienia z "${currentStatusName}" na "${targetStatus.name}".`,
       );
     }
 
     return await orderRepository.updateById(orderId, {
       status: targetStatus._id,
+      approvalDate:
+        targetStatus.name === "Zatwierdzone" ? new Date() : order.approvalDate,
     });
   },
 };

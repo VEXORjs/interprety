@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 import { Category } from "../models/Category.js";
 import { OrderStatus } from "../models/OrderStatus.js";
+import bcrypt from "bcrypt";
+import { User } from "../models/User.js";
 
 const INITIAL_DATA = [
   {
@@ -29,6 +31,35 @@ export async function seedDatabase() {
     await model.bulkWrite(operations);
   }
 
+  const hashedPassword = await bcrypt.hash("haslo", 8);
+  const testUsers = [
+    {
+      login: "klient1",
+      password: hashedPassword,
+      role: "KLIENT",
+    },
+    {
+      login: "pracownik1",
+      password: hashedPassword,
+      role: "PRACOWNIK",
+    },
+    {
+      login: "klient2",
+      password: hashedPassword,
+      role: "KLIENT",
+    },
+  ];
+
+  const userOperations = testUsers.map((user) => ({
+    updateOne: {
+      filter: { login: user.login },
+      update: { $setOnInsert: user },
+      upsert: true,
+    },
+  }));
+
+  await User.bulkWrite(userOperations);
+  
   console.log("Słowniki (kategorie i statusy) zostały zaktualizowane.");
 }
 

@@ -65,7 +65,7 @@ npm start
 npm run dev
 ```
 
-### 6. Uruchomienie testów automatycznych
+### 5. Uruchomienie testów automatycznych
 
 Testy integracyjne HTTP korzystają z izolowanej bazy MongoDB w pamięci RAM (`mongodb-memory-server`), dzięki czemu są w pełni powtarzalne i nie modyfikują danych deweloperskich:
 
@@ -85,7 +85,9 @@ npm test
 - `GET /products` — Pobranie listy wszystkich produktów
 - `GET /products/:id` — Pobranie szczegółów pojedynczego produktu po identyfikatorze MongoDB `_id`
 - `POST /products` — Dodanie nowego produktu (wymaga m.in. `price > 0`, `weight > 0` oraz istniejącego `category`)
-- `PATCH /products/:id` — Częściowa aktualizacja danych produktu (nie wpływa na ceny w złożonych wcześniej zamówieniach)
+- `PUT /products/:id` — Częściowa aktualizacja danych produktu (nie wpływa na ceny w złożonych wcześniej zamówieniach)
+- `DELETE /products/:id` - Usuwa dane produktów
+- `POST /products/:id/seo-description` - Generuje opis SEO za pomocą modelu LLM GROQ przez API 
 
 ### Zamówienia
 
