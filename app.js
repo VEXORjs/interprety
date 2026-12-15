@@ -5,6 +5,7 @@ import productRoutes from "./routes/productRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import orderStatusRoutes from "./routes/orderStatusRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 import { sendProblem, handleError } from "./utils/problemDetails.js";
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(
 
 app.use(express.json());
 
+app.use("/", authRoutes);
 app.use("/products", productRoutes);
 app.use("/categories", categoryRoutes);
 app.use("/orders", orderRoutes);
