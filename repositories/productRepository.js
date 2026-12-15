@@ -1,13 +1,26 @@
 import { Product } from "../models/Product.js";
 
 export const productRepository = {
-  findAll: () => Product.find().populate("category"),
-  findById: (id) => Product.findById(id).populate("category"),
-  findByIds: (ids) => Product.find({ _id: { $in: ids } }),
-  create: (data) => Product.create(data),
-  updateById: (id, data) =>
-    Product.findByIdAndUpdate(id, data, {
-      new: true,
+  async findAll() {
+    return await Product.find().populate("category");
+  },
+
+  async findById(id) {
+    return await Product.findById(id).populate("category");
+  },
+
+  async findByIds(ids) {
+    return await Product.find({ _id: { $in: ids } });
+  },
+
+  async create(data) {
+    return await Product.create(data);
+  },
+
+  async updateById(id, data) {
+    return await Product.findByIdAndUpdate(id, data, {
+      returnDocument: "after",
       runValidators: true,
-    }).populate("category"),
+    }).populate("category");
+  },
 };

@@ -1,7 +1,15 @@
 import { OrderStatus } from "../models/OrderStatus.js";
 
 export const orderStatusRepository = {
-  findAll: () => OrderStatus.find(),
-  findById: (id) => OrderStatus.findById(id),
-  findByName: (name) => OrderStatus.findOne({ name }),
+  async findAll() {
+    return await OrderStatus.find();
+  },
+
+  async findById(id) {
+    return await OrderStatus.findById(id);
+  },
+
+  async findByName(name) {
+    return await OrderStatus.findOne({ name });
+  },
 };

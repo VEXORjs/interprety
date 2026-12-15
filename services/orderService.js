@@ -1,77 +1,127 @@
+import mongoose from "mongoose";
+import { StatusCodes } from "http-status-codes";
 import { orderRepository } from "../repositories/orderRepository.js";
 import { productRepository } from "../repositories/productRepository.js";
 import { orderStatusRepository } from "../repositories/orderStatusRepository.js";
+import { AppError } from "../utils/problemDetails.js";
 
-const ALLOWED_ORDER_STATUSES = {
-  NIEZATWIERDZONE: ["ZATWIERDZONE", "ANULOWANE"],
-  ZATWIERDZONE: ["ZREALIZOWANE", "ANULOWANE"],
-  ANULOWANE: [],
-  ZREALIZOWANE: [],
-};
+const ALLOWED_TRANSITIONS = new Map([
+  ["Niezatwierdzone", ["Zatwierdzone", "Anulowane"]],
+  ["Zatwierdzone", ["Zrealizowane", "Anulowane"]],
+  ["Zrealizowane", []],
+  ["Anulowane", []],
+]);
 
 export const orderService = {
-  getOrders: async (filter = {}) => {
-    return await orderRepository.findOrders(filter);
-  },
-  getOrderById: async (id) => {
-    return await orderRepository.findOrderById(id);
+  async getOrders(filter = {}) {
+    return await orderRepository.findAll(filter);
   },
 
-  createOrder: async (username, email, phone, products) => {
-    const ids = products.map((product) => product.id);
-    const dbProducts = await productRepository.findProductsByIds(ids);
-    const productMap = new Map(
-      dbProducts.map((product) => [product._id.toString(), product]),
-    );
+  async getOrderById(id) {
+    return await orderRepository.findById(id);
+  },
 
-    const orderItems = products.map((product) => {
-      const dbProduct = productMap.get(product.id);
-      if (!dbProduct) {
-        throw new Error(`Produkt nie istnieje: ${product.id}`);
+ async createOrder(orderData) {
+    let enrichedProducts = orderData.products;
+
+    if (Array.isArray(orderData.products) && orderData.products.length > 0) {
+      const rawIds = orderData.products.map((item) => item.product);
+
+      if (rawIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+        throw new AppError(
+          StatusCodes.UNPROCESSABLE_ENTITY,
+          "Unprocessable Content",
+          "Dane zamówienia nie przeszły walidacji.",
+          { products: "Niepoprawny format identyfikatora produktu." }
+        );
       }
-      return {
-        product: dbProduct._id,
-        quantity: product.quantity,
-        price: dbProduct.price,
-      };
-    });
 
-    const initialStatus =
-      await orderStatusRepository.findByName("NIEZATWIERDZONE");
-    return await orderRepository.createOrder({
-      username,
-      email,
-      phone,
-      items: orderItems,
-      status: initialStatus._id,
-    });
-  },
+      const uniqueIds = new Set(rawIds.map((id) => String(id)));
+      const foundProducts = await productRepository.findByIds([...uniqueIds]);
 
-  async changeOrderStatus(orderId, newStatusId) {
-    const order = await orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new Error(`Zamówienie o ID ${orderId} nie istnieje.`);
+      if (foundProducts.length !== uniqueIds.size) {
+        throw new AppError(
+          StatusCodes.UNPROCESSABLE_ENTITY,
+          "Unprocessable Content",
+          "Dane zamówienia nie przeszły walidacji.",
+          { products: "Co najmniej jeden z wybranych produktów nie istnieje." }
+        );
+      }
+
+      const productMap = new Map(
+        foundProducts.map((product) => [String(product._id), product])
+      );
+
+      enrichedProducts = orderData.products.map((item) => {
+        const product = productMap.get(String(item.product));
+        return {
+          product: item.product,
+          quantity: item.quantity,
+          price: product.price,
+        };
+      });
     }
 
-    const newStatus = await orderStatusRepository.findById(newStatusId);
-    if (!newStatus) {
-      throw new Error(`Status o ID ${newStatusId} nie istnieje.`);
-    }
-
-    const allowedStatuses = ALLOWED_ORDER_STATUSES[order.status.name] || [];
-    if (!allowedStatuses.includes(newStatus.name)) {
-      throw new Error(
-        `Nie można zmienić statusu z ${order.status.name} na ${newStatus.name}.`,
+    const defaultStatus = await orderStatusRepository.findByName("Niezatwierdzone");
+    if (!defaultStatus) {
+      console.error('Błąd konfiguracji: brak statusu "Niezatwierdzone" w bazie danych.');
+      throw new AppError(
+        StatusCodes.INTERNAL_SERVER_ERROR,
+        "Internal Server Error",
+        "Wystąpił błąd konfiguracji serwera podczas tworzenia zamówienia."
       );
     }
 
-    const updateData = {
-      status: newStatus._id,
-    };
-    if (newStatus.name === "ZATWIERDZONE") {
-      updateData.approvedAt = new Date();
+    return await orderRepository.create({
+      ...orderData,
+      products: enrichedProducts,
+      status: defaultStatus._id,
+      approvalDate: null,
+    });
+  },
+
+  async changeOrderStatus(orderId, statusId) {
+    if (!statusId || !mongoose.Types.ObjectId.isValid(statusId)) {
+      throw new AppError(
+        StatusCodes.UNPROCESSABLE_ENTITY,
+        "Unprocessable Content",
+        "Dane zmiany statusu nie przeszły walidacji.",
+        { statusId: "Wymagany jest poprawny identyfikator statusu." }
+      );
     }
 
-    return await orderRepository.updateById(orderId, updateData);
+    const order = await orderRepository.findById(orderId);
+    if (!order) {
+      throw new AppError(
+        StatusCodes.NOT_FOUND,
+        "Not Found",
+        "Nie znaleziono zamówienia."
+      );
+    }
+
+    const targetStatus = await orderStatusRepository.findById(statusId);
+    if (!targetStatus) {
+      throw new AppError(
+        StatusCodes.UNPROCESSABLE_ENTITY,
+        "Unprocessable Content",
+        "Dane zmiany statusu nie przeszły walidacji.",
+        { statusId: "Wybrany status zamówienia nie istnieje." }
+      );
+    }
+
+    const currentStatusName = order.status?.name;
+    const allowedNext = ALLOWED_TRANSITIONS.get(currentStatusName) || [];
+
+    if (!allowedNext.includes(targetStatus.name)) {
+      throw new AppError(
+        StatusCodes.CONFLICT,
+        "Conflict",
+        `Nie można zmienić statusu zamówienia z "${currentStatusName}" na "${targetStatus.name}".`
+      );
+    }
+
+    return await orderRepository.updateById(orderId, {
+      status: targetStatus._id,
+    });
   },
 };

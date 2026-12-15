@@ -1,60 +1,116 @@
 import mongoose from "mongoose";
-import { productRepository } from "../repositories/productRepository.js";
+import { StatusCodes } from "http-status-codes";
+import { productService } from "../services/productService.js";
+import { handleError, sendProblem } from "../utils/problemDetails.js";
 
 export const productController = {
   async getAll(req, res) {
     try {
-      const products = await productRepository.findAll();
-      res.json(products);
+      const products = await productService.getAll();
+      return res.status(StatusCodes.OK).json(products);
     } catch (err) {
-      res.status(500).json({ error: "Błąd pobierania produktów" });
+      return handleError(res, err);
     }
   },
 
   async getById(req, res) {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ error: "Nieprawidłowe ID produktu" });
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID produktu.",
+      );
     }
     try {
-      const product = await productRepository.findById(req.params.id);
-      if (!product)
-        return res.status(404).json({ error: "Nie znaleziono produktu" });
-      res.json(product);
+      const product = await productService.getById(req.params.id);
+      if (!product) {
+        return sendProblem(
+          res,
+          StatusCodes.NOT_FOUND,
+          "Not Found",
+          "Nie znaleziono produktu.",
+        );
+      }
+      return res.status(StatusCodes.OK).json(product);
     } catch (err) {
-      res.status(500).json({ error: "Błąd pobierania produktu" });
+      return handleError(res, err);
     }
   },
 
   async create(req, res) {
     try {
-      const created = await productRepository.create(req.body);
-      res.status(201).json(created);
+      const created = await productService.create(req.body);
+      return res.status(StatusCodes.CREATED).json(created);
     } catch (err) {
-      if (err.name === "ValidationError" || err.name === "CastError") {
-        return res.status(400).json({ error: err.message });
-      }
-      res.status(500).json({ error: "Błąd tworzenia produktu" });
+      return handleError(res, err, "Dane produktu nie przeszły walidacji.");
     }
   },
 
   async update(req, res) {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ error: "Nieprawidłowe ID produktu" });
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID produktu.",
+      );
     }
     try {
       const { _id, id, ...updateData } = req.body;
-      const updated = await productRepository.updateById(
+      const updated = await productService.update(
         req.params.id,
         updateData,
       );
-      if (!updated)
-        return res.status(404).json({ error: "Nie znaleziono produktu" });
-      res.json(updated);
-    } catch (err) {
-      if (err.name === "ValidationError" || err.name === "CastError") {
-        return res.status(400).json({ error: err.message });
+      if (!updated) {
+        return sendProblem(
+          res,
+          StatusCodes.NOT_FOUND,
+          "Not Found",
+          "Nie znaleziono produktu.",
+        );
       }
-      res.status(500).json({ error: "Błąd aktualizacji produktu" });
+      return res.status(StatusCodes.OK).json(updated);
+    } catch (err) {
+      return handleError(res, err, "Dane produktu nie przeszły walidacji.");
+    }
+  },
+
+  async delete(req, res) {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID produktu.",
+      );
+    }
+    try {
+      await productService.delete(req.params.id);
+      return res.status(StatusCodes.NO_CONTENT).send();
+    } catch (err) {
+      return handleError(res, err, "Nie udało się usunąć produktu.");
+    }
+  },
+
+  async generateSeoDescription(req, res) {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return sendProblem(
+        res,
+        StatusCodes.BAD_REQUEST,
+        "Bad Request",
+        "Nieprawidłowe ID produktu.",
+      );
+    }
+    try {
+      const seoDescription = await productService.generateSeoDescription(
+        req.params.id,
+      );
+      return res
+        .status(StatusCodes.OK)
+        .json({ message: "Opis SEO został wygenerowany.", seoDescription });
+    } catch (err) {
+      return handleError(res, err, "Nie udało się wygenerować opisu SEO.");
     }
   },
 };
