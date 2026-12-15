@@ -13,15 +13,35 @@ const ALLOWED_TRANSITIONS = new Map([
 ]);
 
 export const orderService = {
-  async getOrders(filter = {}) {
-    return await orderRepository.findAll(filter);
+  async getOrders(filter = {}, currentUser) {
+    const queryFilter = { ...filter };
+
+    if (currentUser?.role === "KLIENT") {
+      queryFilter.user = currentUser.id;
+    }
+
+    return await orderRepository.findAll(queryFilter);
   },
 
-  async getOrderById(id) {
-    return await orderRepository.findById(id);
+  async getOrderById(id, currentUser) {
+    const order = await orderRepository.findById(id);
+    if (!order) {
+      return null;
+    }
+
+    const ownerId = String(order.user?._id ?? order.user);
+    if (currentUser?.role === "KLIENT" && ownerId !== currentUser.id) {
+      throw new AppError(
+        StatusCodes.FORBIDDEN,
+        "Forbidden",
+        "Brak dostępu do zamówienia innego użytkownika.",
+      );
+    }
+
+    return order;
   },
 
-  async createOrder(orderData) {
+  async createOrder(orderData, currentUser) {
     let enrichedProducts = orderData.products;
 
     if (Array.isArray(orderData.products) && orderData.products.length > 0) {
@@ -60,12 +80,6 @@ export const orderService = {
           price: product.price,
         };
       });
-      throw new AppError(
-        StatusCodes.UNPROCESSABLE_ENTITY,
-        "Unprocessable Content",
-        "Dane zamówienia nie przeszły walidacji.",
-        { products: "Produkty nie istnieją." },
-      );
     }
 
     const defaultStatus =
@@ -81,8 +95,12 @@ export const orderService = {
       );
     }
 
+    const { user, ...safeOrderData } = orderData;
+
     return await orderRepository.create({
-      ...orderData,
+      ...safeOrderData,
+      username: safeOrderData.username || currentUser.login,
+      user: currentUser.id,
       products: enrichedProducts,
       status: defaultStatus._id,
       approvalDate: null,

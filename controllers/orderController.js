@@ -19,7 +19,7 @@ export const orderController = {
         }
         filter.status = req.query.status;
       }
-      const orders = await orderService.getOrders(filter);
+      const orders = await orderService.getOrders(filter, req.user);
       return res.status(StatusCodes.OK).json(orders);
     } catch (err) {
       return handleError(res, err);
@@ -36,7 +36,7 @@ export const orderController = {
       );
     }
     try {
-      const order = await orderService.getOrderById(req.params.id);
+      const order = await orderService.getOrderById(req.params.id, req.user);
       if (!order) {
         return sendProblem(
           res,
@@ -53,7 +53,7 @@ export const orderController = {
 
   async create(req, res) {
     try {
-      const created = await orderService.createOrder(req.body);
+      const created = await orderService.createOrder(req.body, req.user);
       return res.status(StatusCodes.CREATED).json(created);
     } catch (err) {
       return handleError(res, err, "Dane zamówienia nie przeszły walidacji.");
