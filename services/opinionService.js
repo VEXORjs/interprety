@@ -6,13 +6,22 @@ import { AppError } from "../utils/problemDetails.js";
 const ALLOWED_ORDER_STATUSES = new Set(["Zrealizowane", "Anulowane"]);
 
 export const opinionService = {
-    async getOpinionByOrderId(orderId) {
+    async getOpinionByOrderId(orderId, currentUser) {
         const order = await orderRepository.findById(orderId);
         if (!order) {
             throw new AppError(
                 StatusCodes.NOT_FOUND,
                 "Not Found",
                 "Nie znaleziono zamówienia."
+            );
+        }
+
+        const ownerId = String(order.user?._id ?? order.user);
+        if (currentUser?.role === "KLIENT" && ownerId !== currentUser.id) {
+            throw new AppError(
+                StatusCodes.FORBIDDEN,
+                "Forbidden",
+                "Brak dostępu do opinii dotyczącej zamówienia innego użytkownika."
             );
         }
 
@@ -28,13 +37,22 @@ export const opinionService = {
         return opinion;
     },
 
-    async createOpinion(orderId, payload) {
+    async createOpinion(orderId, payload, currentUser) {
         const order = await orderRepository.findById(orderId);
         if (!order) {
             throw new AppError(
                 StatusCodes.NOT_FOUND,
                 "Not Found",
                 "Nie znaleziono zamówienia."
+            );
+        }
+
+        const ownerId = String(order.user?._id ?? order.user);
+        if (currentUser?.role === "KLIENT" && ownerId !== currentUser.id) {
+            throw new AppError(
+                StatusCodes.FORBIDDEN,
+                "Forbidden",
+                "Opinię może dodać wyłącznie użytkownik, który złożył zamówienie."
             );
         }
 

@@ -15,7 +15,10 @@ export const opinionController = {
         }
 
         try {
-            const opinion = await opinionService.getOpinionByOrderId(req.params.id);
+            const opinion = await opinionService.getOpinionByOrderId(
+                req.params.id,
+                req.user
+            );
             return res.status(StatusCodes.OK).json(opinion);
         } catch (err) {
             return handleError(res, err);
@@ -35,7 +38,8 @@ export const opinionController = {
         try {
             const created = await opinionService.createOpinion(
                 req.params.id,
-                req.body
+                req.body,
+                req.user
             );
             return res.status(StatusCodes.CREATED).json(created);
         } catch (err) {
