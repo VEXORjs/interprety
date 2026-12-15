@@ -23,4 +23,8 @@ export const productRepository = {
       runValidators: true,
     }).populate("category");
   },
+
+  async delete(id) {
+    return await Product.findByIdAndDelete(id);
+  },
 };

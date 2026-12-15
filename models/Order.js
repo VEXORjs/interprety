@@ -63,6 +63,11 @@ const orderSchema = new mongoose.Schema(
         message: "Zamówienie musi zawierać co najmniej jeden produkt.",
       },
     },
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "Identyfikator użytkownika jest wymagany."],
+    },
   },
   {
     timestamps: true,

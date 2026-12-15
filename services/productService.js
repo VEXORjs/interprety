@@ -27,8 +27,9 @@ export const productService = {
     const product = await productRepository.findById(id);
     if (!product) {
       throw new AppError(
-        "Produkt nie został znaleziony.",
         StatusCodes.NOT_FOUND,
+        "Not Found",
+        "Produkt nie został znaleziony.",
       );
     }
     return product;
@@ -42,8 +43,9 @@ export const productService = {
     const updated = await productRepository.updateById(id, productData);
     if (!updated) {
       throw new AppError(
-        "Produkt nie został znaleziony.",
         StatusCodes.NOT_FOUND,
+        "Not Found",
+        "Produkt nie został znaleziony.",
       );
     }
     return updated;
@@ -53,8 +55,9 @@ export const productService = {
     const deleted = await productRepository.delete(id);
     if (!deleted) {
       throw new AppError(
-        "Produkt nie został znaleziony.",
         StatusCodes.NOT_FOUND,
+        "Not Found",
+        "Produkt nie został znaleziony.",
       );
     }
     return deleted;
