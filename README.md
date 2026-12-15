@@ -51,7 +51,8 @@ Skopiuj plik `.env.example` do `.env` w głównym katalogu projektu (`backend_ap
 
 ```env
 PORT=3000
-MONGO_URI=mongodb://127.0.0.1:27017/sklep
+MONGO_URI=mongodb://localhost:27017/ecommerce
+GROQ_API_KEY=your_groq_api_key_here
 ```
 
 ### 4. Uruchomienie serwera
